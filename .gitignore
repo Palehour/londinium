@@ -31,3 +31,4 @@ desktop.ini
 # Local agent/tool state (keep shared agent config like AGENTS.md committed)
 .claude/settings.local.json
 .env
+.opencode/
