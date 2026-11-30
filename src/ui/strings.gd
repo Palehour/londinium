@@ -426,7 +426,7 @@ const STATS_SCREEN_CLASSES: StringName = &"ui.stats_screen.classes"
 const STATS_SCREEN_CLASSES_HINT: StringName = &"ui.stats_screen.classes.hint"
 const STATS_SCREEN_CLASSES_CITY: StringName = &"ui.stats_screen.classes.city"
 const STATS_SCREEN_CLASSES_CLASS: StringName = &"ui.stats_screen.classes.class"
-# The compare view (issue #318, D-168): its tab, hint, table headings, a moment's heading, the written sign of a
+# The compare view (issue #318, D-205): its tab, hint, table headings, a moment's heading, the written sign of a
 # difference, a row's name and which marker Y sets next.
 const STATS_SCREEN_COMPARE: StringName = &"ui.stats_screen.compare"
 const STATS_SCREEN_COMPARE_HINT: StringName = &"ui.stats_screen.compare.hint"

@@ -1,6 +1,6 @@
 extends GutTest
 
-# Statistics screen, compare view (issue #318, D-168): two moments of the chapter, A and B, and a table of what
+# Statistics screen, compare view (issue #318, D-205): two moments of the chapter, A and B, and a table of what
 # changed between them. It reads the summary's cards without adding series, so a bucket with no data stays "—".
 # Y marks A then B, the D-pad walks the buckets, ↑/↓ pick the chart. By moments only: there are no districts in
 # the history yet.
@@ -33,7 +33,8 @@ func _cards(population: Array, balance: Array) -> Array[Dictionary]:
 
 func test_a_row_is_b_minus_a() -> void:
 	var rows: Array[Dictionary] = StatsCompare.rows(_cards([10.0, 14.0, 9.0], [100.0, 40.0, 100.0]), 0, 1)
-	assert_eq(rows.size(), 2, "Only the cards that have lines are rows")
+	assert_eq(rows.map(func(row: Dictionary) -> StringName: return row["card"]), StatsSummary.CARDS,
+		"Every summary card has a row, even without lines")
 	assert_eq(rows[0]["card"], &"population")
 	assert_eq(rows[0]["a"], 10.0)
 	assert_eq(rows[0]["b"], 14.0)
@@ -51,6 +52,26 @@ func test_an_unset_or_hidden_moment_has_no_difference() -> void:
 func test_a_gap_in_the_history_is_not_a_zero() -> void:
 	var rows: Array[Dictionary] = StatsCompare.rows(_cards([NAN, 14.0], [1.0, 2.0]), 0, 1)
 	assert_true(is_nan(rows[0]["diff"]))
+
+
+func test_fear_without_a_series_reads_three_dashes() -> void:
+	for locale: String in ["es", "en"]:
+		Strings.set_locale(locale)
+		var rows: Array[Dictionary] = StatsCompare.rows(_cards([10.0, 14.0], [1.0, 2.0]), 0, 1)
+		var fear_rows: Array[Dictionary] = rows.filter(func(row: Dictionary) -> bool: return row["card"] == &"fear")
+		assert_eq(fear_rows.size(), 1, "Fear has one row even without a series (%s)" % locale)
+		if fear_rows.size() != 1:
+			continue
+		var fear: Dictionary = fear_rows[0]
+		assert_eq(fear["label"], Strings.text(Strings.STATS_SCREEN_CARDS[&"fear"]))
+		var no_reading: String = Strings.text(Strings.STATS_SCREEN_NO_READING)
+		for cell: String in ["a", "b", "diff"]:
+			var value: float = fear[cell]
+			assert_true(is_nan(value), "%s is unknown, not a made-up 0 (%s)" % [cell, locale])
+			var text: String = (StatsCompare.format_diff(&"fear", value) if cell == "diff"
+				else StatsCompare.format(&"fear", value))
+			assert_eq(text, no_reading, "%s has no reading (%s)" % [cell, locale])
+			assert_ne(text, "0")
 
 
 # One minus glyph on the screen: the one Strings.money writes for a negative sum, so a loss reads the same in a value
@@ -207,7 +228,12 @@ func test_up_and_down_pick_the_chart_and_stop_at_the_ends() -> void:
 	var compare: CompareTab = _open_compare(view)
 	_pad(JOY_BUTTON_DPAD_UP)
 	assert_eq(compare.get("_card"), 0, "Does not wrap above the first")
-	for press: int in StatsCompare.CARDS.size() + 2:
+	var fear_index: int = StatsSummary.CARDS.find(&"fear")
+	for press: int in fear_index:
+		_pad(JOY_BUTTON_DPAD_DOWN)
+	assert_eq((compare.get("_title") as Label).text, Strings.text(Strings.STATS_SCREEN_CARDS[&"fear"]))
+	assert_string_contains((compare.get("_reading") as Label).text, Strings.text(Strings.STATS_SCREEN_NO_DATA))
+	for press: int in StatsCompare.CARDS.size() - fear_index + 2:
 		_pad(JOY_BUTTON_DPAD_DOWN)
 	assert_eq(compare.get("_card"), StatsCompare.CARDS.size() - 1, "Stops on the last")
 

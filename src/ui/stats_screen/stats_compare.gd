@@ -6,23 +6,29 @@ extends RefCounted
 # number: a bucket with no data stays "—" and has no difference. Moments, not districts: the history keeps the city's
 # series only, so there is nothing to split by district yet (D-205).
 
-# The summary cards that have data. Fear has no series yet (#323), so it is not a row.
-const CARDS: Array[StringName] = [&"population", &"balance", &"satisfaction", &"coverage", &"debt"]
+# Same order as Summary. Fear has no series until #74, so its row shows "—".
+const CARDS: Array[StringName] = [&"population", &"balance", &"satisfaction", &"coverage", &"fear", &"debt"]
 const MONEY_CARDS: Array[StringName] = [&"balance", &"debt"]
 
 
-# One {"card", "label", "a", "b", "diff"} per line of every compared card, in CARDS order. `cards` come from
-# StatsSummary.build() over one window; a and b are bucket indexes of it (-1 when that marker is not set or is
-# outside the window). A value is NaN when it is unknown, and diff is NaN unless both are known.
+# One {"card", "label", "a", "b", "diff"} per line (or one empty row per card with no lines), in CARDS order.
+# `cards` come from StatsSummary.build() over one window; a and b are bucket indexes of it (-1 when that marker
+# is not set or is outside the window). A value is NaN when it is unknown, and diff is NaN unless both are known.
 static func rows(cards: Array[Dictionary], index_a: int, index_b: int) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for card: Dictionary in cards:
-		if card["id"] not in CARDS:
+		var id: StringName = card["id"]
+		if id not in CARDS:
 			continue
-		for line: Dictionary in card["lines"]:
+		var lines: Array = card["lines"]
+		if lines.is_empty():
+			found.append({"card": id, "label": Strings.text(Strings.STATS_SCREEN_CARDS[id]),
+				"a": NAN, "b": NAN, "diff": NAN})
+			continue
+		for line: Dictionary in lines:
 			var value_a: float = _at(line["values"], index_a)
 			var value_b: float = _at(line["values"], index_b)
-			found.append({"card": card["id"], "label": _label(card["id"], line["label"], card["lines"].size()),
+			found.append({"card": id, "label": _label(id, line["label"], lines.size()),
 				"a": value_a, "b": value_b, "diff": value_b - value_a})
 	return found
 
