@@ -4,6 +4,12 @@ extends RefCounted
 const INT64_UPPER_BOUND: float = 9223372036854775808.0
 
 const BY_KEY: Dictionary[StringName, Dictionary] = {
+	&"clock.cycle_seconds": {
+		"min": 1.0, "max": INT64_UPPER_BOUND, "min_inclusive": true, "max_inclusive": false},
+	&"clock.night_fraction": {
+		"min": 0.0, "max": 1.0, "min_inclusive": true, "max_inclusive": true},
+	&"clock.start_offset_seconds": {
+		"min": 0.0, "max": INF, "min_inclusive": true, "max_inclusive": false},
 	&"startup.seed": {
 		"min": 0.0, "max": INT64_UPPER_BOUND, "min_inclusive": true, "max_inclusive": false},
 	&"startup.money": {
@@ -362,7 +368,7 @@ const PATTERNS: Array[Dictionary] = [
 
 
 static func is_valid(key: StringName, value: float) -> bool:
-	if key in [&"startup.seed", &"startup.population", &"population.initial_bread", &"defeat.depopulation.duration_seconds", &"defeat.bankruptcy.duration_seconds",
+	if key in [&"clock.cycle_seconds", &"startup.seed", &"startup.population", &"population.initial_bread", &"defeat.depopulation.duration_seconds", &"defeat.bankruptcy.duration_seconds",
 			&"defeat.hunger.duration_seconds", &"defeat.depopulation.minimum_population",
 			&"defeat.depopulation.stability_window_seconds", &"population.stats_window_seconds", &"market.wheat.max_step", &"market.wheat.storage_capacity",
 			&"policy.wheat.default_target_stock", &"policy.wheat.default_reserve_minutes",

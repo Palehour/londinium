@@ -280,7 +280,7 @@ static func _entry(path: String) -> Dictionary:
 	var entry: Dictionary = {"path": path, "kind": kind, "modified": FileAccess.get_modified_time(path),
 		"slot": stem.get_slice("_", 1).to_int(), "tick": -1, "saved_at": ""}
 	if read_back["reason"] == &"":
-		entry["tick"] = int(read_back["data"]["simulation"]["tick_count"])
+		entry["tick"] = int(read_back["data"]["simulation"].get("tick_count", 0))
 		entry["saved_at"] = str(read_back["data"].get("saved_at", ""))
 	return entry
 
@@ -291,6 +291,9 @@ static func _valid_simulation(simulation: Variant) -> bool:
 	if simulation is not Dictionary or simulation.get("economy") is not Dictionary:
 		return false
 	for field: String in SIMULATION_INTS:
+		# D-191: old saves without a counter resume at tick 0, but malformed counters remain invalid.
+		if field == "tick_count" and not simulation.has(field):
+			continue
 		if typeof(simulation.get(field)) != TYPE_INT:
 			return false
 	if simulation.get("stats_window", []) is not Array or simulation.get("stats_history", {}) is not Dictionary:

@@ -77,6 +77,10 @@ londinium/
 │   │       └── crisis.json   # optional: Chronicler's texts per crisis type, the tooltip note and a card (year, title, text, sources); placeholders until Chronicler writes them (#222)
 │   ├── scenarios/             # optional playable scenarios: victory.stages (D-064), the map they are played on and
 │   │                         #   incidents_enabled (off when missing, D-122); incidents_trial.json is the trial one with them on
+│   ├── sim/
+│   │   └── clock.json         # D-191 / D-206: enabled (false until harness), cycle_seconds (integer ticks,
+│   │                         #   1 tick = 1 second), night_fraction and start_offset_seconds; numeric placeholders
+│   │                         #   are explicitly unmeasured (D-066), read and validated through Params
 │   ├── game/
 │   │   └── save.json          # autosave interval and rotating slots (#57); not economy, read by SaveSettings
 │   ├── roles/
@@ -411,6 +415,13 @@ warning. A series the save lacks reads as NaN for the saved buckets. The saved f
 is meant for `var_to_bytes` + compression (`StatsHistory.compressed_size`, the measure of the 5 MB criterion).
 
 ## Save and load (D-037, D-067, issue #57, ADR 0011)
+`DayNightClock` (D-191 / D-206, #74 phase 1) derives the city-wide `snapshot()["clock"]` directly from the tick:
+`t = (tick + start_offset_seconds) mod cycle_seconds`. It is night when
+`t >= cycle_seconds × (1 − night_fraction)`, otherwise day; `cycle_progress = t / cycle_seconds`.
+Disabled, it exposes only `{"enabled": false}`. It neither advances a timer nor changes the economy, even enabled.
+There is no clock UI or lighting in this phase, and it is unrelated to the Node-side speed controller `SimClock`.
+The clock adds no saved state; a simulation save without `tick_count` resumes at tick 0.
+
 A save is one Variant written with `store_var` into a ZSTD-compressed file, never with objects, in `user://saves/`.
 `SaveFile.build(session)` makes the envelope: `format`, `version` (`SaveFile.VERSION`), `saved_at`, `scenario`,
 `difficulty`, `knobs` (empty until something sets them), `mods` in load order, `mod_versions` (the fingerprint of each,

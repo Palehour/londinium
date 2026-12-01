@@ -141,7 +141,7 @@ static func from_save(params: Params, context: EconomyContext, victory_stages: A
 	var history: Dictionary = saved.get("stats_history", {})
 	var sim: Simulation = Simulation.new(params, EconomyState.from_dict(saved["economy"]), int(saved["seed"]),
 		context, window, victory_stages, history)
-	sim._tick_count = int(saved["tick_count"])
+	sim._tick_count = int(saved.get("tick_count", 0))
 	sim._rng.state = int(saved["rng_state"])
 	sim._barley_rng.state = int(saved["barley_rng_state"])
 	# Saved only by a game with the incidents on (D-122); any other starts them from the seed.
@@ -419,6 +419,7 @@ func snapshot(ranges: Array[Dictionary] = []) -> Dictionary:
 		"crisis": CrisisSystem.snapshot(_state, _params, _context),
 		"services": ServiceSystem.snapshot(_state, _params, _context),
 		"incidents": IncidentSystem.snapshot(_state, _params, _context),
+		"clock": DayNightClock.snapshot(_tick_count, _params),
 		"loan": LoanSystem.snapshot(_state, _params, _context),
 		"factions": FactionSystem.snapshot(_state, _params, _context, _coverages()),
 		"decrees": DecreeDiagnostics.build(_state, _params, _context),

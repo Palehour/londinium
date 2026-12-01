@@ -46,6 +46,10 @@ const INCIDENT_CAUSE_FIELDS: Array[String] = ["id", "per_unit_per_min"]
 const LESSONS_PATH: String = INCIDENTS_FOLDER + "/lessons.json"
 const LESSON_FIELDS: Dictionary[String, String] = {"severity_base": "number", "lesson_value": "fraction",
 	"lesson_cap": "fraction"}
+const SIM_SCHEMAS: Dictionary = {
+	"clock": {"enabled": "boolean", "cycle_seconds": "positive_integer",
+		"night_fraction": "fraction", "start_offset_seconds": "number"},
+}
 const ECONOMY_SCHEMAS: Dictionary = {
 	"startup": {"money": "money", "population": "integer", "seed": "integer", "wheat_purchases_enabled": "boolean",
 		"tea_imports_enabled": "boolean", "flour_imports_enabled": "boolean", "dense_housing_occupied": "integer"},
@@ -251,7 +255,7 @@ func load_all(root: String = "res://data", era: String = DEFAULT_ERA, mods_root:
 	_rejected_keys.clear()
 	_era = era
 	var documents: Dictionary[String, Dictionary] = {}
-	for folder: String in ["economy", "roles", "maps", "eras".path_join(_era), _missions_folder(), "scenarios",
+	for folder: String in ["economy", "sim", "roles", "maps", "eras".path_join(_era), _missions_folder(), "scenarios",
 			DIFFICULTY_FOLDER, SERVICES_FOLDER, INCIDENTS_FOLDER]:
 		var directory: DirAccess = DirAccess.open(root.path_join(folder))
 		if directory == null and folder in [DIFFICULTY_FOLDER, _missions_folder()]:
@@ -278,6 +282,11 @@ func load_all(root: String = "res://data", era: String = DEFAULT_ERA, mods_root:
 				_errors.append("%s: expected an object" % path)
 			else:
 				documents[path] = json.data
+	# Disk data must ship the clock; load_documents also supports older, partial in-memory catalogs.
+	for section: String in SIM_SCHEMAS:
+		var path: String = "sim/%s.json" % section
+		if not documents.has(path):
+			_errors.append("%s: missing file" % path)
 	var mods: ModLayer = ModLayer.new()
 	mods.apply(documents, mods_root, era, save_mods)
 	_errors.append_array(mods.errors)
@@ -337,6 +346,11 @@ func _build(documents: Dictionary[String, Dictionary]) -> DataLoadResult:
 			numeric.erase("documentation")
 			numeric.erase("mobility")
 			_numbers(numeric, ECONOMY_SCHEMAS["ui"], path, "ui", catalog)
+		elif SIM_SCHEMAS.has(section) and path == "sim/%s.json" % section:
+			var numeric: Dictionary = raw.duplicate()
+			if numeric.get("documentation") is String:
+				numeric.erase("documentation")
+			_numbers(numeric, SIM_SCHEMAS[section], path, section, catalog)
 		elif ECONOMY_SCHEMAS.has(section) and path == "economy/%s.json" % section:
 			var numeric: Dictionary = raw.duplicate()
 			# A note on how final the numbers are (e.g. harness placeholders, D-066), never a value.
@@ -363,6 +377,11 @@ func _build(documents: Dictionary[String, Dictionary]) -> DataLoadResult:
 	_check_services(catalog)
 	_check_prep_weights(catalog)
 	_check_quarantine(catalog)
+	var cycle_key: StringName = &"clock.cycle_seconds"
+	var offset_key: StringName = &"clock.start_offset_seconds"
+	if catalog.base_values.has(cycle_key) and catalog.base_values.has(offset_key) \
+			and float(catalog.base_values[offset_key]) >= float(catalog.base_values[cycle_key]):
+		_errors.append("sim/clock.json: clock.start_offset_seconds must be < clock.cycle_seconds")
 	if documents.has(_crisis_texts_path()):
 		_load_crisis_texts(documents[_crisis_texts_path()], catalog)
 	# Needs and classes refer to goods, buildings and Params keys, so they load after all of those.

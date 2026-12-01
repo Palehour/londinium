@@ -80,6 +80,17 @@ func _get_validated_value(key: StringName, errors: Array[String]) -> Variant:
 			return null
 		return int(value)
 	var defeat_key: StringName = &"defeat.depopulation.defeat_fraction"
+	var cycle_key: StringName = &"clock.cycle_seconds"
+	var offset_key: StringName = &"clock.start_offset_seconds"
+	if key in [cycle_key, offset_key]:
+		var other: Variant = _get_modified_value(offset_key if key == cycle_key else cycle_key, errors)
+		if other == null:
+			return null
+		var cycle: float = float(value if key == cycle_key else other)
+		var offset: float = float(value if key == offset_key else other)
+		if offset >= cycle:
+			errors.append("Params: clock.start_offset_seconds must be < clock.cycle_seconds after role modifiers")
+			return null
 	var warning_key: StringName = &"defeat.depopulation.warning_fraction"
 	if key in [defeat_key, warning_key]:
 		var other: Variant = _get_modified_value(warning_key if key == defeat_key else defeat_key, errors)

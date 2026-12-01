@@ -1,0 +1,7 @@
+{
+  "documentation": "D-191 / D-206. PLACEHOLDERS, not approved game balance: cycle_seconds, night_fraction and start_offset_seconds are 'sin dato, a ajustar por harness' (D-066). One simulation tick is one second, without multiplying by 60. Disabled until the harness measures these values.",
+  "enabled": false,
+  "cycle_seconds": 1,
+  "night_fraction": 0,
+  "start_offset_seconds": 0
+}
