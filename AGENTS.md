@@ -123,3 +123,15 @@ every task. A new one is added when Bailey marks a finding as REPEATED.
   agents or specialists don't run checks: they report and the orchestrator verifies.
   Source: [#385](https://github.com/Palehour/londinium/issues/385) (T1 pilot) and
   [cstack#13](https://github.com/crisesarmiento/cstack/pull/13).
+
+## Firma de commits de bots
+
+Cristian decidió esto el 2026-12-02 y lo ajustó el 2026-12-04.
+
+Todos los bots de Grok Bot comparten una sola cuenta de GitHub, `crisesarmiento-bot` (id 362896281). Cada bot pone su propio nombre en el trailer: `Co-authored-by: <NombreDelBot> (Grok Bot) <362896281+crisesarmiento-bot@users.noreply.github.com>`. Por ejemplo: `Co-authored-by: Chronicler (Grok Bot) <362896281+crisesarmiento-bot@users.noreply.github.com>`.
+
+Está prohibido inventar mails como `chief@users.noreply.github.com` o `bot@users.noreply.github.com`. GitHub los asocia a usuarios reales que no tienen nada que ver con el proyecto (pasó con github.com/chief y github.com/bot).
+
+El formato noreply válido es siempre `<id>+<login>@users.noreply.github.com`.
+
+El historial existente no se reescribe.
