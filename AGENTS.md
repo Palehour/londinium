@@ -96,6 +96,10 @@ Cristian does not write code. He reviews PRs and plays builds. Make his review e
   sin cambios en el medio (o una corrida verde y una re-verificación de que el tip no cambió). Si se pushea algo, se
   vuelve a esperar.
 - Parallel work in Orca worktrees (setup, hot files, pitfalls): `docs/WORKFLOW.md` → "Trabajo en paralelo con Orca".
+- **Handoff al pausar una sesión con trabajo a medias:** pushear la rama del issue, sin archivos sueltos de
+  handoff en el repo, y dejar un comentario en el issue con una nota breve de 4 puntos: qué quedó hecho,
+  decisiones tomadas, bloqueos o dudas abiertas y próximos pasos. No se mergea trabajo parcial, y un worker
+  trabado sin progreso útil igual se descarta. Detalle: `docs/WORKFLOW.md` ("Integrar").
 
 ## GitHub tracking
 Labels, milestone, assignee and the project board (Status, Prioridad, Agente) are set when you open the PR,
