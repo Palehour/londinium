@@ -75,6 +75,14 @@ worktree con el import de Godot y hace que el agente espere a que termine (`setu
 ### Integrar
 - Se mergea un PR por vez. Cuándo rebasear un PR abierto después de un merge: `AGENTS.md` ("Git workflow").
 - Un worker trabado se descarta; no se mergea trabajo parcial.
+- **Handoff al pausar una sesión con trabajo a medias:** pushear la rama del issue, sin agregar archivos
+  sueltos de handoff al repo, y dejar un comentario en el issue con una nota breve de 4 puntos:
+  1. Qué quedó hecho.
+  2. Decisiones tomadas.
+  3. Bloqueos o dudas abiertas.
+  4. Próximos pasos.
+
+  Pushear la rama no habilita mergear trabajo parcial. Un worker trabado sin progreso útil igual se descarta.
 
 ### Pitfalls
 - Godot reformatea `data/economy/buildings.json` con tabs al abrir el proyecto o guardar en el editor (el `--import`
