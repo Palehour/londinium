@@ -85,6 +85,8 @@ Población, satisfacción con su desglose, producción y consumo de pan por minu
 - Hay al menos dos equilibrios distintos alcanzables, por ejemplo una ciudad chica y rica contra una grande y ajustada.
 - Una partida de 15 minutos tiene al menos una crisis que el jugador provoca y corrige antes de perder.
 - Se puede perder por cada una de las tres condiciones, y cada derrota se puede explicar con el panel.
+- **Es divertido (D-210):** Cristian juega Whitechapel, quiere seguir jugando, y ningún motivo anotado para dejar la partida es económico. Se anota cada vez que deja de jugar y por qué.
+- **Descarte rápido (D-210):** un cambio o prototipo del loop que, jugado, no cumple el criterio de diversión se corrige o se descarta antes de pulir interfaz, gráficos o sumar sistemas (D-168).
 
 Todos los números del prototipo son placeholders para balancear, no datos históricos.
 
@@ -97,3 +99,18 @@ Todos los números del prototipo son placeholders para balancear, no datos hist�
 ## Preguntas abiertas
 
 Ninguna que bloquee el hito 1. Para la fase 2 ya están decididos la cerveza como necesidad del artesano (D-033), el ascenso y el descenso entre trabajador y artesano (D-061) y cómo se disputa el grano (D-031).
+
+## Anexo: tabla del core loop y curva de tensión de Whitechapel
+
+| Tramo | Decisión clave del jugador | Tensión | Riesgo | Recompensa | Habilidad del jugador |
+|---|---|---|---|---|---|
+| 1. Arranque | Qué construir y cuándo; moler trigo o comprar harina importada (GDD, "Decisiones interesantes" 2 y 3) | Armar la cadena embarcadero, molino, panadería antes de que falte pan | Motín de hambre; quedarse sin dinero por comprar (GDD, "Derrota") | Pan cubierto, primeros impuestos, margen para construir | Ver el cuello de botella en el panel y corregirlo a tiempo |
+| 2. Crecimiento de trabajadores | Tasa de impuestos; vivienda o producción; té o ahorro (GDD, "Decisiones interesantes" 1, 4 y 5) | "Cada trabajador es a la vez consumidor y mano de obra" (GDD, "Población y necesidades") | Despoblación por satisfacción baja o hambre; quiebra | Inmigrantes, más impuestos, llegar a dos equilibrios distintos (GDD, "Criterios de éxito") | Elegir entre dinero ahora y crecimiento después, y entre ciudad chica y rica o grande y ajustada |
+| 3. Fase 2: cerveza y artesanos | Reparto de la descarga del embarcadero entre cebada y trigo (D-031); cuándo poner cervecería y vivienda de artesanos | "El grano se disputa entre el pan y la cerveza" (GDD, "Siguiente fase"); capacidad, dinero y trabajadores compartidos (D-031) | Si falta cerveza, los artesanos vuelven a ser trabajadores (D-061); el pan puede resentirse | Ascenso a artesano, que paga más impuestos (D-033); etapas de artesanos y recaudación (D-064) | Mover el reparto según el precio y la demanda, y sostener la cerveza sin descuidar el pan |
+| 4. Crisis del cólera y cartas con riesgo | Prepararse antes de la fecha fija leyendo los partes semanales (D-180); en la carta de los courts, cerrar, tolerar u obligar a reparar (D-179) | Reloj externo que llega igual, con severidad según la preparación (D-041, D-180) | Muertes y luto que bajan la satisfacción y pueden causar emigración (D-194); cada opción de la carta tiene costo | Sobrevivir el brote con menos daño; cada opción de la carta mejora algo a cambio de otra cosa (D-179) | Anticipar con la información disponible y elegir qué sacrificar |
+
+### Dónde el loop podría sentirse plano o predecible (para chequear en el playtest)
+
+- Tramo 2: si la ciudad llega a un equilibrio estable, las decisiones 1, 4 y 5 pueden volverse de una sola vez y después no pedir nada más hasta la fase 2.
+- Tramo 3: el reparto por defecto es 0 % de cebada, "todo trigo, y nada cambia" (D-031). Si nadie lo mueve, la tensión del grano disputado no aparece.
+- Tramo 4: el reloj es de fecha fija y la opción B, un reloj que reacciona a la ciudad, quedó descartada (D-180). Hay que ver en el playtest si saber la fecha hace que la preparación sea una decisión o solo una tarea.
