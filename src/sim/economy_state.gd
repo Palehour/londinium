@@ -45,6 +45,9 @@ var victory: VictoryState = VictoryState.new()
 var missions: Dictionary[StringName, MissionState] = {}
 # The risk a mission left on a district's own source (issue #202, D-090: the Old Ford cut, then 0 or 1), by district.
 var district_source_risk: Dictionary[StringName, float] = {}
+# Levels of the cholera forecast the player has bought (issue #367, D-208): each one narrows the window for the
+# rest of the chapter. Zero without a purchase, and only a non-zero level ever saves.
+var forecast_level: int = 0
 # Small incidents (issue #87, D-119): off unless the scenario switches them on (D-122). The pressure of each district
 # by attribute, and the incidents it has had by attribute, {resolved, unresolved}. A district without any has no entry.
 var incidents_enabled: bool = false
@@ -301,6 +304,9 @@ func to_dict() -> Dictionary:
 		values["incident_pressure"] = incident_pressure.duplicate(true)
 	if not incident_counts.is_empty():
 		values["incident_counts"] = incident_counts.duplicate(true)
+	# Only once a level was bought (issue #367), so a game without the forecast saves exactly as before it.
+	if forecast_level > 0:
+		values["forecast_level"] = forecast_level
 	# Only with mourning on, so a game without it saves exactly as before it (issue #370).
 	if mourning_enabled:
 		values["mourning_enabled"] = true
@@ -419,6 +425,8 @@ static func from_dict(values: Dictionary) -> EconomyState:
 	result.incidents_enabled = bool(values.get("incidents_enabled", false))
 	result.incident_pressure = _by_district(values.get("incident_pressure", {}))
 	result.incident_counts = _by_district(values.get("incident_counts", {}))
+	# A save from before the forecast has no level: nothing was bought (issue #367).
+	result.forecast_level = int(values.get("forecast_level", 0))
 	result.mourning_enabled = bool(values.get("mourning_enabled", false))
 	result.mourning_unburied = _mourning_memory(values.get("mourning_unburied", {}))
 	result.mourning_buried = _mourning_memory(values.get("mourning_buried", {}))

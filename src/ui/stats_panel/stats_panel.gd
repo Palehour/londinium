@@ -91,6 +91,7 @@ var _victory_message: Label
 var _victory_dismiss: Button
 var _stats_button: Button
 var _loan_panel: LoanPanel
+var _forecast_panel: CholeraForecastPanel
 var _victory_notice: VBoxContainer
 var _victory_announced: bool = false
 # The player moves through the panel with a gamepad (issue #68); with the mouse nothing keeps the focus.
@@ -211,6 +212,7 @@ func update_snapshot(snapshot: Dictionary) -> void:
 	var market: Dictionary = snapshot["market"]["wheat"]
 	_update_controls(economy, defeated)
 	_loan_panel.show_loan(snapshot)
+	_forecast_panel.show_forecast(snapshot)
 	_update_wheat_policy(market, defeated)
 	_wheat_row.text = _wheat_text(market)
 	_tea_row.text = _tea_text(snapshot["imports"]["tea"])
@@ -374,6 +376,10 @@ func _build_controls(content: VBoxContainer) -> void:
 	_loan_panel = LoanPanel.new()
 	_loan_panel.setup(session)
 	content.add_child(_loan_panel)
+	# Hidden (and so with no room) unless the scenario has the cholera forecast on (issue #367).
+	_forecast_panel = CholeraForecastPanel.new()
+	_forecast_panel.setup(session)
+	content.add_child(_forecast_panel)
 	_wheat = CheckButton.new()
 	_wheat.text = Strings.text(Strings.WHEAT_PURCHASES)
 	_wheat.focus_mode = Control.FOCUS_NONE

@@ -23,6 +23,14 @@ var decree_competencies: Array[StringName] = []
 const BORDER_SUPPLIER: StringName = &"border"
 var import_entries: Array[Vector2i] = []
 var import_goods: Array[StringName] = []
+# The chapter's calendar (issue #367, D-207): the two anchors {fecha, min} a scenario dates its events with.
+# A context starts on the default scenario's anchors, so a fixture or a harness script that picks no scenario
+# still dates its reports; the chosen scenario's calendar replaces them (data/scenarios/*.json).
+const DEFAULT_SCENARIO: StringName = &"victorian_demo"
+var calendar: Array = []
+# The anchors restored whenever a scenario carries no calendar of its own, so a reused context never keeps the
+# dates of the chapter played before it.
+var _default_calendar: Array = []
 
 
 func _init(catalog: DataCatalog, selected_map: MapDef) -> void:
@@ -78,6 +86,8 @@ func _init(catalog: DataCatalog, selected_map: MapDef) -> void:
 	map.district_names.assign(selected_map.district_names)
 	map.district_water_sources.assign(selected_map.district_water_sources)
 	map.zones.assign(selected_map.zones)
+	_default_calendar = _calendar_records(catalog.scenarios.get(DEFAULT_SCENARIO, {}).get("calendar", []))
+	calendar = _default_calendar.duplicate(true)
 
 
 func copy() -> EconomyContext:
@@ -92,6 +102,8 @@ func copy() -> EconomyContext:
 	copied.import_entries.assign(import_entries)
 	copied.import_goods.assign(import_goods)
 	copied.decree_competencies.assign(decree_competencies)
+	copied.calendar.assign(calendar.duplicate(true))
+	copied._default_calendar.assign(_default_calendar.duplicate(true))
 	return copied
 
 
@@ -119,6 +131,26 @@ func apply_border(scenario: Dictionary) -> void:
 	if goods is Array:
 		for good: Variant in goods:
 			import_goods.append(StringName(str(good)))
+
+
+# The anchors of the scenario in play (D-207): its calendar overwrites the default one, and a scenario without
+# any falls back to the default instead of keeping the dates of the chapter played before it.
+func apply_calendar(scenario: Dictionary) -> void:
+	var records: Variant = scenario.get("calendar", null)
+	if records is Array and not records.is_empty():
+		calendar.assign(_calendar_records(records))
+	else:
+		calendar.assign(_default_calendar.duplicate(true))
+
+
+# The anchor records of a scenario's calendar, copied so no context shares the dictionaries of another.
+static func _calendar_records(records: Variant) -> Array:
+	var copied: Array = []
+	if records is Array:
+		for record: Variant in records:
+			if record is Dictionary:
+				copied.append((record as Dictionary).duplicate(true))
+	return copied
 
 
 func building_unavailable_reason(id: StringName) -> StringName:

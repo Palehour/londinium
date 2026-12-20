@@ -60,6 +60,7 @@ func _use_catalog(catalog: DataCatalog) -> void:
 	context = EconomyContext.new(catalog, catalog.maps[scenario.get("map", MapDef.DEFAULT_ID)])
 	context.apply_border(scenario)
 	context.decree_competencies = _competencies(scenario)
+	context.apply_calendar(scenario)
 
 
 func _competencies(scenario: Dictionary) -> Array[StringName]:

@@ -2,6 +2,21 @@
   "map": "riverside_strip",
   "incidents_enabled": false,
   "mourning_enabled": false,
+  "calendar": [
+    {
+      "fecha": "1866-06-27",
+      "min": {
+        "key": "events.cholera.trigger_min",
+        "minus": "mission.oldford.duration_min"
+      }
+    },
+    {
+      "fecha": "1866-07-21",
+      "min": {
+        "key": "events.cholera.trigger_min"
+      }
+    }
+  ],
   "victory": {
     "stages": [
       {

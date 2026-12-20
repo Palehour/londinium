@@ -3,5 +3,20 @@
   "incidents_enabled": false,
   "mourning_enabled": false,
   "import_entries": [[0, 0], [2, 0]],
-  "import_goods": ["tea", "flour"]
+  "import_goods": ["tea", "flour"],
+  "calendar": [
+    {
+      "fecha": "1866-06-27",
+      "min": {
+        "key": "events.cholera.trigger_min",
+        "minus": "mission.oldford.duration_min"
+      }
+    },
+    {
+      "fecha": "1866-07-21",
+      "min": {
+        "key": "events.cholera.trigger_min"
+      }
+    }
+  ]
 }

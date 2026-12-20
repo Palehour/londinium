@@ -127,9 +127,11 @@ func _use_map(scenario: Dictionary) -> void:
 	if map_id != _map_id and _catalog.maps.has(map_id):
 		_map_id = map_id
 		_context = EconomyContext.new(_catalog, _catalog.maps[map_id])
-	# Every run, including one that keeps the map: a later script may name no border scenario.
+	# Every run, including one that keeps the map: a later script may name no border scenario, and the calendar of
+	# the scenario it names always replaces the one of the run before it, so no two chapters mix on one context.
 	if _context != null:
 		_context.apply_border(_data_scenario(scenario))
+		_context.apply_calendar(_data_scenario(scenario))
 
 
 # The scenario of data/scenarios a script names with "scenario" (issue #87, D-122): its map and whether it has

@@ -1,0 +1,7 @@
+{
+  "documentation": "[harness] Values of D-208 (#367), provisional until the forecast code exists and the playtest of #385 measures them: the median error of a week like this one, what knowing costs (the same as a well, D-090), and one action, like the house-to-house visits of 14/7. min_error is the floor the error never crosses, the best case of the series; the reduction per level and the update interval are derived from these knobs and the calendar of D-207, never stored (D-208 §5–6).",
+  "base_error": 0.59,
+  "investment_cost": 150,
+  "max_level": 1,
+  "min_error": 0.14
+}

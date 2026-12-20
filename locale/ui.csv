@@ -36,6 +36,11 @@ ui.loan.quote_term,Plazo: %d cuotas,Term: %d installments
 ui.loan.quote_surcharge,Recargo por cancelar antes: %s,Early payoff surcharge: %s
 ui.loan.quote_share,Cuota: %s · %.1f %% de las tasas,Installment: %s · %.1f %% of the rates
 ui.loan.quote_risk,Cada cuota atrasada resta %d a la calificación. Pedir no la cambia. La tasa y la cuota pueden cambiar.,Each late installment subtracts %d from the rating. Asking does not change it. The rate and the installment can change.
+ui.forecast.title,Cólera,Cholera
+ui.forecast.report,Parte semanal de Londres al %s: %s muertes registradas por cólera · %s por diarrea,London weekly report to %s: %s registered cholera deaths · %s registered diarrhoea deaths
+ui.forecast.source,Fuente de los partes: Registrar General,Source of the reports: Registrar General
+ui.forecast.window,Pronóstico del juego: el brote llegaría entre el min %d y el min %d · margen ±%d %% del tiempo que falta,Game forecast: the outbreak would arrive between min %d and min %d · margin ±%d %% of the time left
+ui.forecast.invest,Invertir en información: %s,Invest in information: %s
 ui.wheat_purchases,Comprar trigo automáticamente,Buy wheat automatically
 ui.accumulate_label,Acumular trigo hasta el precio,Stockpile wheat until the price
 ui.max_price_label,Precio máximo de compra,Maximum purchase price
