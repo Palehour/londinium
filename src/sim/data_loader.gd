@@ -118,9 +118,15 @@ const ECONOMY_SCHEMAS: Dictionary = {
 	# Historic events (issue #63): off by default, so the water buildings wait for them. The risk of each water source.
 	# The cholera mission's defeat_pause says whether it stops the depopulation timer (D-090).
 	# Old Ford (issue #202): the minute of the outbreak and the weights of a district's preparation (D-088).
+	# The cholera's weekly parts of 1866 (D-182, D-208 §1) are a series read as structure, below the numbers.
 	"events": {"enabled": "boolean", "source_risk": {"neutral": "fraction", "old_ford": "fraction"},
 		"cholera": {"defeat_pause": "boolean", "trigger_min": "positive"},
 		"prep": {"w_water": "fraction", "w_sewer": "fraction", "w_health": "fraction"}},
+	# The cholera forecast (issue #367, D-184; the [harness] values of D-208): the error of an unbought forecast,
+	# the best case buying ever reaches (min_error), the price of knowing and how many actions there are. The
+	# reduction per level and the update interval are derived counts, never numbers in data (D-208 §5–6).
+	"forecast": {"base_error": "fraction", "min_error": "fraction", "investment_cost": "money",
+		"max_level": "positive_integer"},
 	# What a failed district of the Old Ford mission suffers, and the water it needs (issue #202, D-090).
 	"cholera": {"fail_mortality": "fraction", "vacancy_min": "number", "recovery_mult": "positive",
 		"recovery_min": "positive"},
@@ -215,6 +221,8 @@ const MISSION_EFFECT_SOURCES: Dictionary[String, String] = {"source_risk": "sour
 const UNVERIFIED_TAG: String = "[A VERIFICAR]"
 const PREP_WEIGHTS: Array[String] = ["w_water", "w_sewer", "w_health"]
 const PREP_TOLERANCE: float = 0.001
+# The fields of one weekly part of the Registrar General (D-182, D-208 §1): the week it closes and its two counts.
+const REPORT_FIELDS: Array[String] = ["date", "cholera", "diarrhoea"]
 const MAP_IMPORTED_FIELDS: Array[String] = ["dock_cells", "road_cells", "existing_cells", "terrain",
 	"dense_housing_cells", "roads_enabled", "road_diagonals", "anchors", "named_sites", "history_notes",
 	"period_houses", "damaged_wharves", "lot_styles"]
@@ -312,7 +320,8 @@ func _build(documents: Dictionary[String, Dictionary]) -> DataLoadResult:
 	var required: Array[String] = ["economy/goods.json", "economy/buildings.json",
 		"roles/neutral_administrator.json", "maps/whitechapel_1850s.json", _needs_path(), _classes_path()]
 	for section: String in ECONOMY_SCHEMAS:
-		if section != "ui":
+		# forecast, like ui, is optional on disk: older partial fixtures ship no file of it (D-208).
+		if section != "ui" and section != "forecast":
 			required.append("economy/%s.json" % section)
 	# The severity of D-120 needs the lessons file once there are incidents to learn from.
 	if documents.keys().any(func(path: String) -> bool: return path.begins_with(INCIDENTS_FOLDER + "/")):
@@ -361,6 +370,15 @@ func _build(documents: Dictionary[String, Dictionary]) -> DataLoadResult:
 				numeric.erase("footprint")
 			elif section == "defeat":
 				numeric.erase("ui")
+			# The Registrar General's weekly parts (D-182, D-208 §1) are a series, read below the numbers.
+			elif section == "events":
+				var cholera_raw: Variant = raw.get("cholera")
+				if cholera_raw is Dictionary and cholera_raw.has("reports"):
+					var cholera_numbers: Dictionary = cholera_raw
+					_load_cholera_reports(cholera_numbers["reports"], path + ".cholera.reports", catalog)
+					cholera_numbers = cholera_numbers.duplicate()
+					cholera_numbers.erase("reports")
+					numeric["cholera"] = cholera_numbers
 			_numbers(numeric, ECONOMY_SCHEMAS[section], path, section, catalog)
 			if section == "defeat" and raw.has("ui"):
 				# The typed call rejects an array or a scalar before _load_ui_defeat can record
@@ -427,6 +445,13 @@ func _build(documents: Dictionary[String, Dictionary]) -> DataLoadResult:
 	if catalog.base_values.has(minimum_key) and catalog.base_values.has(full_key) \
 			and float(catalog.base_values[minimum_key]) >= float(catalog.base_values[full_key]):
 		_errors.append("economy/loan.json: loan.sanction_min_legitimacy must be < loan.rate_full_legitimacy")
+	# The best a bought forecast ever gets (D-208 §5) still sits under the error it starts from; Params re-checks
+	# the pair once the role's modifiers have run.
+	var floor_key: StringName = &"forecast.min_error"
+	var base_error_key: StringName = &"forecast.base_error"
+	if catalog.base_values.has(floor_key) and catalog.base_values.has(base_error_key) \
+			and float(catalog.base_values[floor_key]) > float(catalog.base_values[base_error_key]):
+		_errors.append("economy/forecast.json: forecast.min_error must be <= forecast.base_error")
 	# Presets and knobs name Params keys, so they load once every key is registered.
 	_load_presets(documents.get(PRESETS_PATH, {}), catalog)
 	_load_knobs(documents.get(KNOBS_PATH, {}), catalog)
@@ -1243,6 +1268,45 @@ func _check_prep_weights(catalog: DataCatalog) -> void:
 		_errors.append("economy/events.json.prep: the weights must add up to 1")
 
 
+# The Registrar General's weekly parts of the cholera of 1866 (D-182, D-208 §1): the fixed [FACT] series the
+# player reads, which no forecast predicts. One part closes a week: its date is ISO and comes after the one
+# before (so no week appears twice), and its counts are whole numbers of 0 or more. Stored as the series it
+# is, never as numbers, so Params hands it over whole.
+func _load_cholera_reports(raw: Variant, path: String, catalog: DataCatalog) -> void:
+	if raw is not Array:
+		_errors.append("%s: expected an array" % path)
+		return
+	var reports: Array[Dictionary] = []
+	var previous: String = ""
+	for index: int in range(raw.size()):
+		var where: String = "%s[%d]" % [path, index]
+		var entry: Variant = raw[index]
+		if not _object(entry, REPORT_FIELDS, where):
+			continue
+		var date: Variant = entry["date"]
+		if date is not String or not _is_calendar_date(String(date)):
+			_errors.append("%s.date: expected an ISO date (YYYY-MM-DD)" % where)
+			continue
+		# Zero-padded ISO: the order of the strings is the order of the weeks.
+		if String(date) <= previous:
+			_errors.append("%s.date: weeks must be unique and ascending" % where)
+			continue
+		var part: Dictionary = {"date": String(date)}
+		var valid: bool = true
+		for field: String in ["cholera", "diarrhoea"]:
+			var count: Variant = entry[field]
+			if not _is_whole_number(count) or float(count) < 0.0:
+				_errors.append("%s.%s: expected a whole count of at least 0" % [where, field])
+				valid = false
+			else:
+				part[field] = int(count)
+		if not valid:
+			continue
+		reports.append(part)
+		previous = String(date)
+	catalog.base_values[&"events.cholera.reports"] = reports
+
+
 func _load_needs(raw: Dictionary, catalog: DataCatalog) -> void:
 	if not _object(raw, ["housing_bonus_per_category", "categories"], _needs_path()):
 		return
@@ -2037,7 +2101,7 @@ func _load_scenario(raw: Dictionary, path: String, catalog: DataCatalog) -> void
 		"mourning_enabled": false, "import_entries": [] as Array[Vector2i], "import_goods": [] as Array[StringName],
 		"competencies": [] as Array[StringName]}
 	var scenario_fields: Array[String] = []
-	for field: String in ["victory", "map", "incidents_enabled", "mourning_enabled", "import_entries", "import_goods", "competencies"]:
+	for field: String in ["victory", "map", "incidents_enabled", "mourning_enabled", "import_entries", "import_goods", "competencies", "calendar"]:
 		if raw.has(field):
 			scenario_fields.append(field)
 	if not _object(raw, scenario_fields, path):
@@ -2062,6 +2126,8 @@ func _load_scenario(raw: Dictionary, path: String, catalog: DataCatalog) -> void
 	_load_border_imports(raw, path, catalog, id)
 	if raw.has("competencies"):
 		_load_competencies(raw["competencies"], path, catalog, id)
+	if raw.has("calendar"):
+		_load_scenario_calendar(raw["calendar"], path, catalog, id)
 	if not raw.has("victory"):
 		return
 	if not _object(raw["victory"], ["stages"], path + ".victory"):
@@ -2105,6 +2171,101 @@ func _load_scenario(raw: Dictionary, path: String, catalog: DataCatalog) -> void
 		_number(entry["threshold"], "money" if metric == "revenue" else "integer", where + ".threshold", prefix + ".threshold", catalog)
 		_number(entry[duration], "positive_integer", where + "." + duration, prefix + "." + duration, catalog)
 		stages.append(def)
+
+
+# The chapter's calendar (issue #367, D-207): the two anchors {fecha, min} a scenario dates its events with.
+# Each anchor's minute comes from an existing Params key, one duration less than the other when it says so, so
+# the block adds no balance value of its own; its dates are structure, ISO and ordered, never numbers here.
+const CALENDAR_ANCHORS: int = 2
+const CALENDAR_FIELDS: Array[String] = ["fecha", "min"]
+const CALENDAR_MISSION_PREFIX: String = "mission."
+
+
+func _load_scenario_calendar(raw: Variant, path: String, catalog: DataCatalog, id: StringName) -> void:
+	if raw is not Array or raw.size() != CALENDAR_ANCHORS:
+		_errors.append("%s.calendar: expected %d anchor records" % [path, CALENDAR_ANCHORS])
+		return
+	var anchors: Array[Dictionary] = []
+	var previous: String = ""
+	for index: int in range(CALENDAR_ANCHORS):
+		var where: String = "%s.calendar[%d]" % [path, index]
+		var record: Variant = raw[index]
+		if record is not Dictionary:
+			_errors.append("%s: expected an object" % where)
+			continue
+		if not _object(record, CALENDAR_FIELDS, where):
+			continue
+		var date: Variant = record["fecha"]
+		if date is not String or not _is_calendar_date(String(date)):
+			_errors.append("%s.fecha: expected an ISO date (YYYY-MM-DD)" % where)
+			continue
+		# Zero-padded ISO: the order of the strings is the order of the dates.
+		if String(date) <= previous:
+			_errors.append("%s.fecha: anchor dates must be ordered" % where)
+			continue
+		var minute: Variant = record["min"]
+		if minute is not Dictionary:
+			_errors.append("%s.min: expected an object" % where)
+			continue
+		var fields: Array[String] = ["key"]
+		if minute.has("minus"):
+			fields.append("minus")
+		if not _object(minute, fields, where + ".min"):
+			continue
+		var key: StringName = _calendar_key(minute["key"], where + ".min.key", catalog)
+		if key == &"":
+			continue
+		var anchor: Dictionary = {"fecha": String(date), "min": {"key": key}}
+		if minute.has("minus"):
+			var minus: StringName = _calendar_key(minute["minus"], where + ".min.minus", catalog)
+			if minus == &"":
+				continue
+			anchor["min"]["minus"] = minus
+		anchors.append(anchor)
+		previous = String(date)
+	if anchors.size() == CALENDAR_ANCHORS:
+		catalog.scenarios[id]["calendar"] = anchors
+
+
+# The key an anchor's minute is read from: an existing numeric parameter, so the calendar never adds a number.
+func _calendar_key(raw: Variant, where: String, catalog: DataCatalog) -> StringName:
+	if raw is not String or String(raw).is_empty():
+		_errors.append("%s: expected a parameter key" % where)
+		return &""
+	var key: StringName = StringName(String(raw))
+	# A rejected value already has the error that names it; a second one would only blame the calendar.
+	if key in _rejected_keys:
+		return &""
+	# A partial catalog with no missions (tests, mods) cannot resolve a mission key: it is no error, but the calendar
+	# is left out so nothing reads an unresolved key at runtime. A full catalog must resolve every key.
+	if String(key).begins_with(CALENDAR_MISSION_PREFIX) and catalog.missions.is_empty():
+		return &""
+	var value: Variant = catalog.base_values.get(key, null)
+	if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or key in catalog.boolean_keys:
+		_errors.append("%s: unknown or non-numeric key '%s'" % [where, key])
+		return &""
+	return key
+
+
+# A fecha of the calendar: zero-padded ISO (YYYY-MM-DD) and a real day of a real month, so string order is date order.
+static func _is_calendar_date(date: String) -> bool:
+	if date.length() != 10 or date[4] != "-" or date[7] != "-" or not date.replace("-", "").is_valid_int():
+		return false
+	var parts: PackedStringArray = date.split("-")
+	if parts.size() != 3 or parts[0].length() != 4 or parts[1].length() != 2 or parts[2].length() != 2:
+		return false
+	var month: int = int(parts[1])
+	var day: int = int(parts[2])
+	if month < 1 or month > 12 or day < 1:
+		return false
+	return day <= _calendar_days_in(int(parts[0]), month)
+
+
+static func _calendar_days_in(year: int, month: int) -> int:
+	if month == 2:
+		var leap: bool = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+		return 29 if leap else 28
+	return 31 if month in [1, 3, 5, 7, 8, 10, 12] else 30
 
 
 # Entry cells and goods of a scenario without a river (issue #306, D-164). Wheat and barley stay on the wharf.

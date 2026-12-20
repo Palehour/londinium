@@ -41,6 +41,9 @@ var _new_classes: Array[ClassDef] = []
 # evaluation and the number of buildings. Derived, never saved.
 var _faction_coverage: Dictionary[StringName, float] = {}
 var _faction_coverage_key: Array = []
+# The Registrar's [FACT] parts of the cholera with the tick each arrives at (issue #367): dated once from the
+# params and the scenario's calendar, derived and never saved.
+var _cholera_reports: Array[Dictionary] = []
 
 
 # New-game defaults are explicit so loading a snapshot never grants supplies or resets happiness.
@@ -131,6 +134,11 @@ func _init(params: Params, initial_state: EconomyState, seed_value: int,
 			_satisfaction.prime_class(_state, _params, _context, def)
 		# Once the needs, the coverage and the satisfaction are known, which the factions' targets read (issue #84).
 		FactionSystem.initialize(_state, _params, _context)
+	# The Registrar's [FACT] parts, dated once (issue #367, D-208): a snapshot never converts a date again, and
+	# a game without the historic events has nothing to date.
+	if bool(_params.get_value(&"events.enabled")):
+		_cholera_reports = CholeraForecast.report_records(_params,
+			CholeraForecast.calendar(_params, _context))
 
 
 # A saved game (issue #57) resumes where it stopped: same tick and the same point of both generators, so playing on
@@ -233,6 +241,8 @@ func tick() -> void:
 	_mobility_events = {"employed_promoted": 0, "buildings": []}
 	for command: SimulationCommand in pending:
 		command.use_context(_context)
+		if command is InvestForecastCommand:
+			(command as InvestForecastCommand).tick_count = _tick_count
 		command.execute(_state, _params, _rng)
 		command.release_context()
 		if _history != null:
@@ -428,6 +438,7 @@ func snapshot(ranges: Array[Dictionary] = []) -> Dictionary:
 		"defeat_critical_config": _defeat_critical_config(),
 		"victory": _victory.snapshot(_state, _params),
 		"chain_bottlenecks": chain_b,
+		"cholera_forecast": CholeraForecast.snapshot(_state, _params, _context, _tick_count, _cholera_reports),
 		"tick_count": _tick_count,
 		"seed": _seed,
 		"rng_state": get_rng_state(),

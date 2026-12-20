@@ -15,11 +15,18 @@ const PENDING_UI_KEYS: Array[StringName] = [
 	&"ui.mobility.max_buildings_listed"
 ]
 
+# The chapter calendar (D-207) is structure, never numbers: the two anchors of the victorian_demo scenario,
+# the default a Calendar reads when no EconomyContext picks the scenario in play's own .calendar.
+const CALENDAR_KEY: StringName = &"calendar"
+const DEFAULT_CALENDAR_SCENARIO: StringName = &"victorian_demo"
+
 var _base_values: Dictionary[StringName, Variant] = {}
 var _aliases: Dictionary[StringName, StringName] = {}
 var _money_keys: Array[StringName] = []
 var _boolean_keys: Array[StringName] = []
 var _modifiers: Array[Modifier] = []
+# The scenarios the default calendar is read from (D-207): their blocks are structure, never numbers here.
+var _scenarios: Dictionary[StringName, Dictionary] = {}
 # Values that already passed validation. Base values and modifiers never change after _init, so a key that
 # validated once always gives the same value; the systems ask for the same keys many times a tick (once per
 # class since issue #52), and validating every time was the slowest part of a tick. Failed reads are not
@@ -33,12 +40,17 @@ func _init(catalog: DataCatalog, role: RoleDef, layers: Array[Modifier] = []) ->
 	_aliases.assign(catalog.key_aliases)
 	_money_keys.assign(catalog.money_keys)
 	_boolean_keys.assign(catalog.boolean_keys)
+	_scenarios.assign(catalog.scenarios)
 	for modifier: Modifier in layers + role.modifiers:
 		_modifiers.append(Modifier.new(modifier.key, modifier.op, modifier.value))
 
 
 func get_value(key: StringName) -> Variant:
 	key = _aliases.get(key, key)
+	if key == CALENDAR_KEY:
+		# The default calendar is structure from the scenarios (D-207), served whole: no numeric validation,
+		# no modifiers, and no cache of a block the catalog already keeps frozen after loading.
+		return _default_calendar()
 	if _validated.has(key):
 		return _validated[key]
 	var errors: Array[String] = []
@@ -52,7 +64,19 @@ func get_value(key: StringName) -> Variant:
 
 # True when the data defines the key (now includes ui.mobility keys that hold "sin dato" or numbers).
 func has_value(key: StringName) -> bool:
-	return _base_values.has(_aliases.get(key, key))
+	key = _aliases.get(key, key)
+	if key == CALENDAR_KEY:
+		return _scenarios.has(DEFAULT_CALENDAR_SCENARIO) \
+			and _scenarios[DEFAULT_CALENDAR_SCENARIO].has("calendar")
+	return _base_values.has(key)
+
+
+# The default chapter calendar (D-207): victorian_demo's anchors, as the scenario loaded them; null when the
+# data ships no such scenario or no calendar of its own (older fixtures and partial catalogs).
+func _default_calendar() -> Variant:
+	if not _scenarios.has(DEFAULT_CALENDAR_SCENARIO):
+		return null
+	return _scenarios[DEFAULT_CALENDAR_SCENARIO].get("calendar", null)
 
 
 func validation_errors() -> Array[String]:
@@ -123,6 +147,21 @@ func _get_validated_value(key: StringName, errors: Array[String]) -> Variant:
 		if class_recovery < class_threshold:
 			errors.append("Params: %s must be >= %s after role modifiers" % [
 				key if not is_threshold else partner, partner if not is_threshold else key])
+			return null
+	var forecast_floor_key: StringName = &"forecast.min_error"
+	var forecast_base_key: StringName = &"forecast.base_error"
+	if key in [forecast_floor_key, forecast_base_key] \
+			and _base_values.has(forecast_floor_key) and _base_values.has(forecast_base_key):
+		# The floor only exists to sit under the base error (D-208 §5); a fixture with just one of the pair
+		# skips the check, the way a partial catalog skips every other pair.
+		var partner_key: StringName = forecast_base_key if key == forecast_floor_key else forecast_floor_key
+		var other: Variant = _get_modified_value(partner_key, errors)
+		if other == null:
+			return null
+		var floor_error: float = float(value if key == forecast_floor_key else other)
+		var base_error: float = float(value if key == forecast_base_key else other)
+		if floor_error > base_error:
+			errors.append("Params: forecast.min_error must be <= forecast.base_error after role modifiers")
 			return null
 	if key in WHEAT_POLICY_KEYS:
 		var message: String = _wheat_policy_error(errors)
@@ -195,6 +234,14 @@ func _get_modified_value(key: StringName, errors: Array[String]) -> Variant:
 		if value is not String or value != "gap":
 			errors.append("Params: '%s' must be gap" % key)
 			return null
+		return value
+	# The Registrar General's weekly parts (D-182, D-208 §1) are a series read whole: never a number, so no
+	# role or difficulty layer may bend them.
+	if key == &"events.cholera.reports":
+		for modifier: Modifier in _modifiers:
+			if modifier.key == key:
+				errors.append("Params: '%s' does not accept numeric modifiers" % key)
+				return null
 		return value
 	# null base (e.g. ui.defeat.critical_*) resolved only by set; arith only after set in modifier order (layers then role)
 	if value == null:

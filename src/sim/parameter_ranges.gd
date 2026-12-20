@@ -241,6 +241,18 @@ const BY_KEY: Dictionary[StringName, Dictionary] = {
 		"min": 1.0, "max": 3.0, "min_inclusive": true, "max_inclusive": true},
 	&"cholera.recovery_min": {
 		"min": 1.0, "max": 15.0, "min_inclusive": true, "max_inclusive": true},
+	# The cholera forecast (issue #367, D-184; the [harness] values of D-208): the error a forecast still carries
+	# and the best case it ever reaches are fractions above 0 — 0 would be the exact countdown D-184 discarded —
+	# of at most 1, and the floor stays under the base once the modifiers have run (Params checks that pair);
+	# knowing costs whole pence of 0 or more, and a level is a whole number of at least one action.
+	&"forecast.base_error": {
+		"min": 0.0, "max": 1.0, "min_inclusive": false, "max_inclusive": true},
+	&"forecast.min_error": {
+		"min": 0.0, "max": 1.0, "min_inclusive": false, "max_inclusive": true},
+	&"forecast.investment_cost": {
+		"min": 0.0, "max": INT64_UPPER_BOUND, "min_inclusive": true, "max_inclusive": false},
+	&"forecast.max_level": {
+		"min": 1.0, "max": INT64_UPPER_BOUND, "min_inclusive": true, "max_inclusive": false},
 	# The severity of the crisis by district (issue #87, task 3, D-120), provisional: with no health and no lessons, it
 	# multiplies cholera.fail_mortality by severity_base; lesson_value and lesson_cap are fractions of the loader.
 	&"incident.lessons.severity_base": {
@@ -383,7 +395,9 @@ static func is_valid(key: StringName, value: float) -> bool:
 				&"loan.term_installments", &"loan.installment_interval_s", &"loan.default_after_s",
 				&"loan.receiver_window_s",
 				# ui.mobility.* (issue #352): enteros para duraciones y conteo de lista (validación semántica, fixtures no prod)
-				&"ui.mobility.labor_notice_window_seconds", &"ui.mobility.demotion_warning_seconds", &"ui.mobility.max_buildings_listed"] \
+				&"ui.mobility.labor_notice_window_seconds", &"ui.mobility.demotion_warning_seconds", &"ui.mobility.max_buildings_listed",
+				# The forecast's levels (issue #367, D-208 §4) are whole actions, whatever a modifier does to them.
+				&"forecast.max_level"] \
 			and value != floor(value):
 		return false
 	if not BY_KEY.has(key):

@@ -9,6 +9,9 @@ var road_footprint: Vector2i = Vector2i.ONE
 var roles: Dictionary[StringName, RoleDef] = {}
 var maps: Dictionary[StringName, MapDef] = {}
 var classes: Dictionary[StringName, ClassDef] = {}
+# The scenario files (data/scenarios/): each a Dictionary of its fields, among them the chapter `calendar`
+# of D-207. Params serves victorian_demo's calendar as the default a Calendar reads without an EconomyContext;
+# the context itself picks the scenario in play's own .calendar.
 var scenarios: Dictionary[StringName, Dictionary] = {}
 var missions: Dictionary[StringName, MissionDef] = {}
 var difficulties: Dictionary[StringName, DifficultyDef] = {}

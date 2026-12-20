@@ -47,7 +47,8 @@ londinium/
 │   │   ├── crisis.json       # per crisis type (only `health`, D-105): response_cost and response_min of the disinfection (D-104), quarantine_min and the shorter quarantine_post_min within the health post's service_radius_m along the streets, its one radius (D-106, D-107, D-121), exposure_tiles and exposure_diamond (square by default) for who is exposed (#222); provisional values
 │   │   ├── well.json         # radius_m and source_risk of the well, 1x1 (#202, D-090)
 │   │   ├── lea_bridge.json   # source_risk of the Lea Bridge water and max_fountains, the cap on its fountains (#202, D-090)
-│   │   ├── events.json       # historic events (#63): `enabled` (off: no water building can be built), the risk of each water source, `cholera.trigger_min` (the outbreak) and `prep.w_*`, the weights of a district's preparation, which add up to 1 (D-088, #202)
+│   │   ├── events.json       # historic events: enabled switch, water-source risks, cholera trigger and weekly London registration figures, district preparation weights (D-088, D-182)
+│   │   ├── forecast.json     # D-208: base and minimum relative error, information price in pence, maximum purchased level; neither the weekly interval nor the reduction is stored
 │   │   ├── cholera.json      # what a district that fails the Old Ford mission suffers: fail_mortality, vacancy_min, recovery_mult, recovery_min (#202, D-090)
 │   │   ├── mission.json      # min_water_d, the water a district needs at the close of the Old Ford mission (#202, D-090)
 │   │   ├── population.json   # consumption, satisfaction weights, growth thresholds, tax rules
@@ -277,6 +278,12 @@ londinium/
    this tick left, and the mission is completed or failed for good, with that outcome's effects. It runs before defeat
    so that a mission whose `defeat_pause` key is true, while active, freezes the depopulation timer of this same tick
    (not reset: it goes on from there afterwards). With no mission started nothing changes.
+   Cholera reports and forecast (#367, D-182/D-184/D-207/D-208): the scenario's two `calendar` anchors map dates
+   linearly to game minutes. Reference minutes come from the active Params, so moving the outbreak translates the
+   reports without changing the length of a week. The snapshot keeps the latest published London report separate
+   from the game's weekly estimate. Buying information narrows that estimate, never changes a historical count;
+   the purchased level is saved, not the derived window. Reports continue after the outbreak, the estimate does not.
+
    Old Ford (#202, D-090): with `events.enabled`, a mission with a `trigger` starts by itself after the countdown of
    the tick on which `closes_at_min` minus its duration falls (minute 40 − 6.5), so its single check is the tick of
    the outbreak. Its `source_risk` effects name a source (`old_ford`) and set the risk of the districts that drink

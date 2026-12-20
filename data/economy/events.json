@@ -1,6 +1,22 @@
 {
   "enabled": false,
   "source_risk": { "neutral": 0.0, "old_ford": 1.0 },
-  "cholera": { "defeat_pause": true, "trigger_min": 40 },
+  "cholera": {
+    "defeat_pause": true,
+    "trigger_min": 40,
+    "reports": [
+      { "date": "1866-06-23", "cholera": 1, "diarrhoea": 43 },
+      { "date": "1866-06-30", "cholera": 6, "diarrhoea": 67 },
+      { "date": "1866-07-07", "cholera": 14, "diarrhoea": 102 },
+      { "date": "1866-07-14", "cholera": 32, "diarrhoea": 150 },
+      { "date": "1866-07-21", "cholera": 346, "diarrhoea": 221 },
+      { "date": "1866-07-28", "cholera": 904, "diarrhoea": 349 },
+      { "date": "1866-08-04", "cholera": 1053, "diarrhoea": 354 },
+      { "date": "1866-08-11", "cholera": 781, "diarrhoea": 264 },
+      { "date": "1866-08-18", "cholera": 455, "diarrhoea": 194 },
+      { "date": "1866-09-08", "cholera": 157, "diarrhoea": 132 },
+      { "date": "1866-09-22", "cholera": 150, "diarrhoea": 98 }
+    ]
+  },
   "prep": { "w_water": 0.5, "w_sewer": 0.3, "w_health": 0.2 }
 }
